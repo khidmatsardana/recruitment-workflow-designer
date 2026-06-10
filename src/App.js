@@ -75,14 +75,13 @@ function App() {
       ]);
     }
   };
-
-  const onNodesChange = useCallback(
-    (changes) =>
-      setNodes((nds) =>
-        applyNodeChanges(changes, nds)
-      ),
-    []
-  );
+const onNodesChange = useCallback(
+  (changes) =>
+    setNodes((nds) =>
+      applyNodeChanges(changes, nds)
+    ),
+  []
+);
 
   const onEdgesChange = useCallback(
     (changes) =>

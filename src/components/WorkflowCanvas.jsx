@@ -31,11 +31,10 @@ function WorkflowCanvas({
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onNodeClick={onNodeClick}
-
         nodeExtent={[
-          [350, 0],     // Prevent dragging behind sidebar
-          [3000, 3000]
-        ]}
+  [0, 0],
+  [5000, 5000]
+]}
       >
         <Background />
         <Controls />
