@@ -3,7 +3,8 @@ import { useState, useCallback } from "react";
 import {
   addEdge,
   applyNodeChanges,
-  applyEdgeChanges
+  applyEdgeChanges,
+  MarkerType
 } from "@xyflow/react";
 
 import Sidebar from "./components/Sidebar";
@@ -14,7 +15,21 @@ import "./App.css";
 
 function App() {
 
-  const [nodes, setNodes] = useState([]);
+  const [nodes, setNodes] = useState([
+    {
+      id: "start",
+      position: {
+        x: 400,
+        y: 50
+      },
+      data: {
+        label: "Start",
+        type: "Start"
+      },
+      type: "custom"
+    }
+  ]);
+
   const [edges, setEdges] = useState([]);
   const [selectedNode, setSelectedNode] = useState(null);
 
@@ -22,26 +37,44 @@ function App() {
     custom: CustomNode
   };
 
-const addNode = (label) => {
+  const addNode = (label) => {
 
-  const newNode = {
-    id: Date.now().toString(),
+    const nodeId = Date.now().toString();
 
-    position: {
-      x: 400,
-      y: 100 + (nodes.length * 100)
-    },
+    const newNode = {
+      id: nodeId,
 
-    data: {
-      label: label,
-      type: label
-    },
+      position: {
+        x: 400,
+        y: 150 + (nodes.length * 120)
+      },
 
-    type: "custom"
+      data: {
+        label,
+        type: label
+      },
+
+      type: "custom"
+    };
+
+    setNodes((prev) => [...prev, newNode]);
+
+    // Auto connect first workflow node to Start
+    if (nodes.length === 1 && label !== "End") {
+      setEdges((prev) => [
+        ...prev,
+        {
+          id: `start-${nodeId}`,
+          source: "start",
+          target: nodeId,
+          animated: true,
+          markerEnd: {
+            type: MarkerType.ArrowClosed
+          }
+        }
+      ]);
+    }
   };
-
-  setNodes((prev) => [...prev, newNode]);
-};
 
   const onNodesChange = useCallback(
     (changes) =>
@@ -62,7 +95,16 @@ const addNode = (label) => {
   const onConnect = useCallback(
     (params) =>
       setEdges((eds) =>
-        addEdge(params, eds)
+        addEdge(
+          {
+            ...params,
+            animated: true,
+            markerEnd: {
+              type: MarkerType.ArrowClosed
+            }
+          },
+          eds
+        )
       ),
     []
   );
@@ -105,6 +147,11 @@ const addNode = (label) => {
       return;
     }
 
+    if (selectedNode.id === "start") {
+      alert("Start node cannot be edited");
+      return;
+    }
+
     const newLabel = prompt(
       "Enter new node name",
       selectedNode.data.label
@@ -131,6 +178,11 @@ const addNode = (label) => {
 
     if (!selectedNode) {
       alert("Select a node first");
+      return;
+    }
+
+    if (selectedNode.id === "start") {
+      alert("Start node cannot be deleted");
       return;
     }
 

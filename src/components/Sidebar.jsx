@@ -42,6 +42,12 @@ function Sidebar({ addNode }) {
       <button onClick={() => addNode("Rejected")}>
         Rejected
       </button>
+
+      <br /><br />
+
+      <button onClick={() => addNode("End")}>
+        End
+      </button>
     </div>
   );
 }

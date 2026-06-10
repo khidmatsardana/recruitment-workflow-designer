@@ -19,7 +19,8 @@ function WorkflowCanvas({
     <div
       style={{
         width: "100%",
-        height: "calc(100vh - 80px)"
+        height: "calc(100vh - 80px)",
+        overflow: "hidden"
       }}
     >
       <ReactFlow
@@ -31,6 +32,10 @@ function WorkflowCanvas({
         onEdgesChange={onEdgesChange}
         onNodeClick={onNodeClick}
         fitView
+        nodeExtent={[
+          [0, 0],
+          [1500, 1500]
+        ]}
       >
         <Background />
         <Controls />

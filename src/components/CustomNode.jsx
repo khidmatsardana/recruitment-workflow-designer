@@ -2,9 +2,11 @@ import React from "react";
 import { Handle, Position } from "@xyflow/react";
 
 function CustomNode({ data }) {
-
   const getColor = () => {
     switch (data.type) {
+      case "Start":
+        return "#22C55E";
+
       case "HR Screening":
         return "#2563EB";
 
@@ -26,6 +28,9 @@ function CustomNode({ data }) {
       case "Rejected":
         return "#EF4444";
 
+      case "End":
+        return "#DC2626";
+
       default:
         return "#64748B";
     }
@@ -33,10 +38,7 @@ function CustomNode({ data }) {
 
   return (
     <>
-      <Handle
-        type="target"
-        position={Position.Top}
-      />
+      <Handle type="target" position={Position.Top} />
 
       <div
         style={{
@@ -53,10 +55,7 @@ function CustomNode({ data }) {
         {data.label}
       </div>
 
-      <Handle
-        type="source"
-        position={Position.Bottom}
-      />
+      <Handle type="source" position={Position.Bottom} />
     </>
   );
 }
