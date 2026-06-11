@@ -91,22 +91,72 @@ const onNodesChange = useCallback(
     []
   );
 
-  const onConnect = useCallback(
-    (params) =>
-      setEdges((eds) =>
-        addEdge(
-          {
-            ...params,
-            animated: true,
-            markerEnd: {
-              type: MarkerType.ArrowClosed
-            }
-          },
-          eds
-        )
-      ),
-    []
-  );
+ const onConnect = useCallback(
+  (params) => {
+
+    const sourceNode = nodes.find(
+      (node) => node.id === params.source
+    );
+
+    const targetNode = nodes.find(
+      (node) => node.id === params.target
+    );
+
+    if (!sourceNode || !targetNode) return;
+
+    // Start node cannot receive connections
+    if (targetNode.data.type === "Start") {
+      alert("Start node cannot have incoming connections");
+      return;
+    }
+
+    // End node cannot send connections
+    if (sourceNode.data.type === "End") {
+      alert("End node cannot have outgoing connections");
+      return;
+    }
+
+    const outgoingCount = edges.filter(
+      (edge) => edge.source === params.source
+    ).length;
+
+    const incomingCount = edges.filter(
+      (edge) => edge.target === params.target
+    ).length;
+
+    // Max 2 outgoing except End
+    if (
+      sourceNode.data.type !== "End" &&
+      outgoingCount >= 2
+    ) {
+      alert("Maximum 2 outgoing connections allowed");
+      return;
+    }
+
+    // End node can receive unlimited connections
+    if (
+      targetNode.data.type !== "End" &&
+      incomingCount >= 2
+    ) {
+      alert("Maximum 2 incoming connections allowed");
+      return;
+    }
+
+    setEdges((eds) =>
+      addEdge(
+        {
+          ...params,
+          animated: true,
+          markerEnd: {
+            type: MarkerType.ArrowClosed
+          }
+        },
+        eds
+      )
+    );
+  },
+  [nodes, edges]
+);
 
   const onNodeClick = (event, node) => {
     setSelectedNode(node);

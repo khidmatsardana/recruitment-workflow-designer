@@ -36,28 +36,38 @@ function CustomNode({ data }) {
     }
   };
 
-  return (
-    <>
-      <Handle type="target" position={Position.Top} />
+return (
+  <>
+    {data.type !== "Start" && (
+      <Handle
+        type="target"
+        position={Position.Top}
+      />
+    )}
 
-      <div
-        style={{
-          background: getColor(),
-          color: "white",
-          padding: "12px 20px",
-          borderRadius: "10px",
-          minWidth: "180px",
-          textAlign: "center",
-          fontWeight: "bold",
-          boxShadow: "0 4px 8px rgba(0,0,0,0.2)"
-        }}
-      >
-        {data.label}
-      </div>
+    <div
+      style={{
+        background: getColor(),
+        color: "white",
+        padding: "12px 20px",
+        borderRadius: "10px",
+        minWidth: "180px",
+        textAlign: "center",
+        fontWeight: "bold",
+        boxShadow: "0 4px 8px rgba(0,0,0,0.2)"
+      }}
+    >
+      {data.label}
+    </div>
 
-      <Handle type="source" position={Position.Bottom} />
-    </>
-  );
+    {data.type !== "End" && (
+      <Handle
+        type="source"
+        position={Position.Bottom}
+      />
+    )}
+  </>
+);
 }
 
 export default CustomNode;
