@@ -1,53 +1,28 @@
-function Sidebar({ addNode }) {
+import users from "../data/users";
+
+function Sidebar({ loadUser }) {
   return (
     <div className="sidebar">
-      <h2>Recruitment Workflow</h2>
+      <h3>Users</h3>
 
-      <button onClick={() => addNode("HR Screening")}>
-        HR Screening
-      </button>
-
-      <br /><br />
-
-      <button onClick={() => addNode("Technical Interview")}>
-        Technical Interview
-      </button>
-
-      <br /><br />
-
-      <button onClick={() => addNode("Manager Round")}>
-        Manager Round
-      </button>
-
-      <br /><br />
-
-      <button onClick={() => addNode("Offer Letter")}>
-        Offer Letter
-      </button>
-
-      <br /><br />
-
-      <button onClick={() => addNode("Document Verification")}>
-        Document Verification
-      </button>
-
-      <br /><br />
-
-      <button onClick={() => addNode("Joining")}>
-        Joining
-      </button>
-
-      <br /><br />
-
-      <button onClick={() => addNode("Rejected")}>
-        Rejected
-      </button>
-
-      <br /><br />
-
-      <button onClick={() => addNode("End")}>
-        End
-      </button>
+      {users.map((user) => (
+        <button
+          key={user.id}
+          onClick={() => loadUser(user)}
+          style={{
+            width: "100%",
+            padding: "10px",
+            marginBottom: "8px",
+            textAlign: "left",
+            border: "1px solid #ddd",
+            borderRadius: "4px",
+            background: "white",
+            cursor: "pointer"
+          }}
+        >
+          {user.label}
+        </button>
+      ))}
     </div>
   );
 }

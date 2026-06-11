@@ -1,10 +1,8 @@
 import { useState, useCallback } from "react";
 
 import {
-  addEdge,
   applyNodeChanges,
-  applyEdgeChanges,
-  MarkerType
+  applyEdgeChanges
 } from "@xyflow/react";
 
 import Sidebar from "./components/Sidebar";
@@ -15,73 +13,40 @@ import "./App.css";
 
 function App() {
 
-  const [nodes, setNodes] = useState([
-    {
-      id: "start",
-      position: {
-        x: 400,
-        y: 50
-      },
-      data: {
-        label: "Start",
-        type: "Start"
-      },
-      type: "custom"
-    }
-  ]);
-
+  const [nodes, setNodes] = useState([]);
   const [edges, setEdges] = useState([]);
-  const [selectedNode, setSelectedNode] = useState(null);
 
   const nodeTypes = {
     custom: CustomNode
   };
 
-  const addNode = (label) => {
+  const loadUser = (user) => {
 
-    const nodeId = Date.now().toString();
+    setNodes([
+      {
+        id: user.id,
+        position: {
+          x: 600,
+          y: 300
+        },
+        data: {
+          ...user,
+          expanded: false
+        },
+        type: "custom"
+      }
+    ]);
 
-    const newNode = {
-      id: nodeId,
-
-      position: {
-        x: 400,
-        y: 150 + (nodes.length * 120)
-      },
-
-      data: {
-        label,
-        type: label
-      },
-
-      type: "custom"
-    };
-
-    setNodes((prev) => [...prev, newNode]);
-
-    // Auto connect first workflow node to Start
-    if (nodes.length === 1 && label !== "End") {
-      setEdges((prev) => [
-        ...prev,
-        {
-          id: `start-${nodeId}`,
-          source: "start",
-          target: nodeId,
-          animated: true,
-          markerEnd: {
-            type: MarkerType.ArrowClosed
-          }
-        }
-      ]);
-    }
+    setEdges([]);
   };
-const onNodesChange = useCallback(
-  (changes) =>
-    setNodes((nds) =>
-      applyNodeChanges(changes, nds)
-    ),
-  []
-);
+
+  const onNodesChange = useCallback(
+    (changes) =>
+      setNodes((nds) =>
+        applyNodeChanges(changes, nds)
+      ),
+    []
+  );
 
   const onEdgesChange = useCallback(
     (changes) =>
@@ -91,212 +56,174 @@ const onNodesChange = useCallback(
     []
   );
 
- const onConnect = useCallback(
-  (params) => {
+  const getDescendantIds = (nodeId) => {
 
-    const sourceNode = nodes.find(
-      (node) => node.id === params.source
-    );
+    const directChildren = edges
+      .filter((edge) => edge.source === nodeId)
+      .map((edge) => edge.target);
 
-    const targetNode = nodes.find(
-      (node) => node.id === params.target
-    );
+    let descendants = [...directChildren];
 
-    if (!sourceNode || !targetNode) return;
+    directChildren.forEach((childId) => {
+      descendants = [
+        ...descendants,
+        ...getDescendantIds(childId)
+      ];
+    });
 
-    // Start node cannot receive connections
-    if (targetNode.data.type === "Start") {
-      alert("Start node cannot have incoming connections");
-      return;
-    }
-
-    // End node cannot send connections
-    if (sourceNode.data.type === "End") {
-      alert("End node cannot have outgoing connections");
-      return;
-    }
-
-    const outgoingCount = edges.filter(
-      (edge) => edge.source === params.source
-    ).length;
-
-    const incomingCount = edges.filter(
-      (edge) => edge.target === params.target
-    ).length;
-
-    // Max 2 outgoing except End
-    if (
-      sourceNode.data.type !== "End" &&
-      outgoingCount >= 2
-    ) {
-      alert("Maximum 2 outgoing connections allowed");
-      return;
-    }
-
-    // End node can receive unlimited connections
-    if (
-      targetNode.data.type !== "End" &&
-      incomingCount >= 2
-    ) {
-      alert("Maximum 2 incoming connections allowed");
-      return;
-    }
-
-    setEdges((eds) =>
-      addEdge(
-        {
-          ...params,
-          animated: true,
-          markerEnd: {
-            type: MarkerType.ArrowClosed
-          }
-        },
-        eds
-      )
-    );
-  },
-  [nodes, edges]
-);
-
-  const onNodeClick = (event, node) => {
-    setSelectedNode(node);
+    return descendants;
   };
 
-  const saveWorkflow = () => {
+  const onNodeClick = (event, node) => {
 
-    localStorage.setItem(
-      "recruitmentWorkflow",
-      JSON.stringify({
-        nodes,
-        edges
+    const children = node.data.children;
+
+    if (!children || children.length === 0) {
+      return;
+    }
+
+    const childExists = edges.some(
+      (edge) => edge.source === node.id
+    );
+
+    // COLLAPSE
+    if (childExists) {
+
+      const allDescendants =
+        getDescendantIds(node.id);
+
+      setNodes((prev) =>
+        prev
+          .filter(
+            (n) =>
+              !allDescendants.includes(n.id)
+          )
+          .map((n) =>
+            n.id === node.id
+              ? {
+                  ...n,
+                  data: {
+                    ...n.data,
+                    expanded: false
+                  }
+                }
+              : n
+          )
+      );
+
+      setEdges((prev) =>
+        prev.filter(
+          (e) =>
+            !allDescendants.includes(e.source) &&
+            !allDescendants.includes(e.target)
+        )
+      );
+
+      return;
+    }
+
+    const totalChildren = children.length;
+
+    const newNodes = children.map((child, index) => {
+
+      let x = node.position.x;
+      let y = node.position.y;
+
+      // USER → APPLICATIONS
+      if (node.data.type === "user") {
+
+        x = node.position.x + 250;
+
+        y =
+          node.position.y +
+          (index - (totalChildren - 1) / 2) * 180;
+      }
+
+      // APPLICATION → ROLE
+      else if (node.data.type === "application") {
+
+        x = node.position.x + 250;
+        y = node.position.y;
+      }
+
+      // ROLE → PERMISSIONS
+else if (node.data.type === "role") {
+
+  x = node.position.x + 200;
+
+  if (index === 0) {
+    y = node.position.y - 80;
+  } else {
+    y = node.position.y + 80;
+  }
+}
+      return {
+        id: child.id,
+
+        position: {
+          x,
+          y
+        },
+
+        data: {
+          ...child,
+          expanded: false
+        },
+
+        type: "custom"
+      };
+    });
+
+    const newEdges = children.map(
+      (child) => ({
+        id: `${node.id}-${child.id}`,
+        source: node.id,
+        target: child.id,
+        animated: false
       })
     );
 
-    alert("Workflow Saved");
-  };
+    setNodes((prev) => {
 
-  const loadWorkflow = () => {
-
-    const data = JSON.parse(
-      localStorage.getItem(
-        "recruitmentWorkflow"
-      )
-    );
-
-    if (data) {
-      setNodes(data.nodes);
-      setEdges(data.edges);
-    }
-  };
-
-  const editNode = () => {
-
-    if (!selectedNode) {
-      alert("Select a node first");
-      return;
-    }
-
-    if (selectedNode.id === "start") {
-      alert("Start node cannot be edited");
-      return;
-    }
-
-    const newLabel = prompt(
-      "Enter new node name",
-      selectedNode.data.label
-    );
-
-    if (!newLabel) return;
-
-    setNodes(
-      nodes.map((node) =>
-        node.id === selectedNode.id
-          ? {
-              ...node,
-              data: {
-                ...node.data,
-                label: newLabel
+      const updatedParent = prev.map(
+        (n) =>
+          n.id === node.id
+            ? {
+                ...n,
+                data: {
+                  ...n.data,
+                  expanded: true
+                }
               }
-            }
-          : node
-      )
-    );
-  };
+            : n
+      );
 
-  const deleteNode = () => {
+      return [
+        ...updatedParent,
+        ...newNodes
+      ];
+    });
 
-    if (!selectedNode) {
-      alert("Select a node first");
-      return;
-    }
-
-    if (selectedNode.id === "start") {
-      alert("Start node cannot be deleted");
-      return;
-    }
-
-    setNodes(
-      nodes.filter(
-        (node) =>
-          node.id !== selectedNode.id
-      )
-    );
-
-    setEdges(
-      edges.filter(
-        (edge) =>
-          edge.source !== selectedNode.id &&
-          edge.target !== selectedNode.id
-      )
-    );
-
-    setSelectedNode(null);
+    setEdges((prev) => [
+      ...prev,
+      ...newEdges
+    ]);
   };
 
   return (
     <div className="app">
 
-      <Sidebar addNode={addNode} />
+      <Sidebar loadUser={loadUser} />
 
       <div className="main">
 
         <div className="toolbar">
-
-          <h2>
-            Recruitment Workflow Designer
-          </h2>
-
-          <button
-            onClick={saveWorkflow}
-            style={{ marginRight: "10px" }}
-          >
-            Save Workflow
-          </button>
-
-          <button
-            onClick={loadWorkflow}
-            style={{ marginRight: "10px" }}
-          >
-            Load Workflow
-          </button>
-
-          <button
-            onClick={editNode}
-            style={{ marginRight: "10px" }}
-          >
-            Edit Node
-          </button>
-
-          <button onClick={deleteNode}>
-            Delete Node
-          </button>
-
+          <h2>User Access Hierarchy</h2>
         </div>
 
         <WorkflowCanvas
           nodes={nodes}
           edges={edges}
-          onConnect={onConnect}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           nodeTypes={nodeTypes}

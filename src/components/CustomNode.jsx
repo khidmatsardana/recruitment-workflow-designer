@@ -2,72 +2,61 @@ import React from "react";
 import { Handle, Position } from "@xyflow/react";
 
 function CustomNode({ data }) {
+
   const getColor = () => {
+
     switch (data.type) {
-      case "Start":
-        return "#22C55E";
 
-      case "HR Screening":
-        return "#2563EB";
+      case "user":
+        return "#5B8FF9";
 
-      case "Technical Interview":
-        return "#7C3AED";
+      case "application":
+        return "#61DDAA";
 
-      case "Manager Round":
-        return "#F59E0B";
+      case "role":
+        return "#F6BD16";
 
-      case "Offer Letter":
-        return "#10B981";
-
-      case "Document Verification":
-        return "#06B6D4";
-
-      case "Joining":
-        return "#22C55E";
-
-      case "Rejected":
-        return "#EF4444";
-
-      case "End":
-        return "#DC2626";
+      case "permission":
+        return "#9270CA";
 
       default:
         return "#64748B";
     }
   };
 
-return (
-  <>
-    {data.type !== "Start" && (
+  return (
+    <>
       <Handle
         type="target"
         position={Position.Top}
+        style={{ opacity: 0 }}
       />
-    )}
 
-    <div
-      style={{
-        background: getColor(),
-        color: "white",
-        padding: "12px 20px",
-        borderRadius: "10px",
-        minWidth: "180px",
-        textAlign: "center",
-        fontWeight: "bold",
-        boxShadow: "0 4px 8px rgba(0,0,0,0.2)"
-      }}
-    >
-      {data.label}
-    </div>
+      <div
+        style={{
+          background: getColor(),
+          color: "white",
+          padding: "10px 14px",
+          borderRadius: "6px",
+          minWidth: "140px",
+          textAlign: "center",
+          fontWeight: "500",
+          border: "1px solid rgba(0,0,0,0.1)",
+          cursor: "pointer"
+        }}
+      >
+        {data.children?.length > 0
+          ? `${data.expanded ? "▼" : "▶"} ${data.label}`
+          : data.label}
+      </div>
 
-    {data.type !== "End" && (
       <Handle
         type="source"
         position={Position.Bottom}
+        style={{ opacity: 0 }}
       />
-    )}
-  </>
-);
+    </>
+  );
 }
 
 export default CustomNode;
