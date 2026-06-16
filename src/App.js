@@ -14,226 +14,699 @@ import "./App.css";
 function App() {
 
   const [nodes, setNodes] = useState([]);
+
   const [edges, setEdges] = useState([]);
+
+  const [edgeActions, setEdgeActions] = useState({});
+
+  const [comments, setComments] = useState({});
 
   const nodeTypes = {
     custom: CustomNode
   };
+
+  // ---------- LOAD USER ----------
 
   const loadUser = (user) => {
 
     setNodes([
       {
         id: user.id,
+
         position: {
           x: 600,
           y: 300
         },
+
         data: {
           ...user,
+
           expanded: false
         },
+
         type: "custom"
       }
     ]);
 
     setEdges([]);
+
+    setEdgeActions({});
+
+    setComments({});
   };
 
+  // ---------- REACTFLOW ----------
+
   const onNodesChange = useCallback(
+
     (changes) =>
+
       setNodes((nds) =>
-        applyNodeChanges(changes, nds)
+
+        applyNodeChanges(
+
+          changes,
+
+          nds
+
+        )
+
       ),
+
     []
+
   );
 
   const onEdgesChange = useCallback(
+
     (changes) =>
+
       setEdges((eds) =>
-        applyEdgeChanges(changes, eds)
+
+        applyEdgeChanges(
+
+          changes,
+
+          eds
+
+        )
+
       ),
+
     []
+
   );
 
-  const getDescendantIds = (nodeId) => {
+  // ---------- APPROVE ----------
 
-    const directChildren = edges
-      .filter((edge) => edge.source === nodeId)
-      .map((edge) => edge.target);
+const onApprove = (edgeId) => {
 
-    let descendants = [...directChildren];
+  const edge = edges.find(
 
-    directChildren.forEach((childId) => {
-      descendants = [
-        ...descendants,
-        ...getDescendantIds(childId)
-      ];
+    (e) => e.id === edgeId
+
+  );
+
+  if (!edge) return;
+
+  const startNode = edge.target;
+
+  const updated = {};
+
+  const visit = (nodeId) => {
+
+    edges.forEach((e) => {
+
+      if (e.source === nodeId) {
+
+        updated[e.id] = "approved";
+
+        visit(e.target);
+
+      }
+
     });
+
+  };
+
+  updated[edgeId] =
+
+    edgeActions[edgeId] === "approved"
+
+      ? "neutral"
+
+      : "approved";
+
+  if (
+
+    updated[edgeId] ===
+
+    "approved"
+
+  ) {
+
+    visit(startNode);
+
+  }
+
+  setEdgeActions((prev) => ({
+
+    ...prev,
+
+    ...updated
+
+  }));
+
+};
+
+  // ---------- REJECT ----------
+
+const onReject = (edgeId) => {
+
+  const edge = edges.find(
+
+    (e) => e.id === edgeId
+
+  );
+
+  if (!edge) return;
+
+  const startNode = edge.target;
+
+  const updated = {};
+
+  const visit = (nodeId) => {
+
+    edges.forEach((e) => {
+
+      if (e.source === nodeId) {
+
+        updated[e.id] = "rejected";
+
+        visit(e.target);
+
+      }
+
+    });
+
+  };
+
+  updated[edgeId] =
+
+    edgeActions[edgeId] === "rejected"
+
+      ? "neutral"
+
+      : "rejected";
+
+  if (
+
+    updated[edgeId] ===
+
+    "rejected"
+
+  ) {
+
+    visit(startNode);
+
+  }
+
+  setEdgeActions((prev) => ({
+
+    ...prev,
+
+    ...updated
+
+  }));
+
+};
+
+  // ---------- SAVE COMMENT ----------
+
+  const saveComment = (
+
+    nodeId,
+
+    text
+
+  ) => {
+
+    setComments((prev) => ({
+
+      ...prev,
+
+      [nodeId]: text
+
+    }));
+  };
+
+  // ---------- FIND CHILDREN ----------
+
+  const getDescendantIds = (
+
+    nodeId
+
+  ) => {
+
+    const directChildren =
+
+      edges
+
+        .filter(
+
+          (edge) =>
+
+            edge.source === nodeId
+
+        )
+
+        .map(
+
+          (edge) =>
+
+            edge.target
+
+        );
+
+    let descendants = [
+
+      ...directChildren
+
+    ];
+
+    directChildren.forEach(
+
+      (childId) => {
+
+        descendants = [
+
+          ...descendants,
+
+          ...getDescendantIds(
+
+            childId
+
+          )
+
+        ];
+      }
+
+    );
 
     return descendants;
   };
 
-  const onNodeClick = (event, node) => {
+  // ---------- NODE CLICK ----------
 
-    const children = node.data.children;
+  const onNodeClick = (
 
-    if (!children || children.length === 0) {
+    event,
+
+    node
+
+  ) => {
+
+    const children =
+
+      node.data.children;
+
+    if (
+
+      !children ||
+
+      children.length === 0
+
+    ) {
+
       return;
     }
 
-    const childExists = edges.some(
-      (edge) => edge.source === node.id
-    );
+    const childExists =
 
-    // COLLAPSE
+      edges.some(
+
+        (edge) =>
+
+          edge.source === node.id
+
+      );
+
+    // ---------- COLLAPSE ----------
+
     if (childExists) {
 
       const allDescendants =
-        getDescendantIds(node.id);
+
+        getDescendantIds(
+
+          node.id
+
+        );
 
       setNodes((prev) =>
+
         prev
+
           .filter(
+
             (n) =>
-              !allDescendants.includes(n.id)
+
+              !allDescendants.includes(
+
+                n.id
+
+              )
+
           )
+
           .map((n) =>
+
             n.id === node.id
+
               ? {
+
                   ...n,
+
                   data: {
+
                     ...n.data,
+
                     expanded: false
+
                   }
+
                 }
+
               : n
+
           )
+
       );
 
       setEdges((prev) =>
+
         prev.filter(
+
           (e) =>
-            !allDescendants.includes(e.source) &&
-            !allDescendants.includes(e.target)
+
+            !allDescendants.includes(
+
+              e.source
+
+            ) &&
+
+            !allDescendants.includes(
+
+              e.target
+
+            )
+
         )
+
       );
 
       return;
     }
 
-    const totalChildren = children.length;
+    // ---------- EXPAND ----------
 
-    const newNodes = children.map((child, index) => {
+    const totalChildren =
 
-      let x = node.position.x;
-      let y = node.position.y;
+      children.length;
 
-      // USER → APPLICATIONS
-      if (node.data.type === "user") {
+    const newNodes =
 
-        x = node.position.x + 250;
+      children.map(
 
-        y =
-          node.position.y +
-          (index - (totalChildren - 1) / 2) * 180;
-      }
+        (
 
-      // APPLICATION → ROLE
-      else if (node.data.type === "application") {
+          child,
 
-        x = node.position.x + 250;
-        y = node.position.y;
-      }
+          index
 
-      // ROLE → PERMISSIONS
-else if (node.data.type === "role") {
+        ) => {
 
-  x = node.position.x + 200;
+          let x =
 
-  if (index === 0) {
-    y = node.position.y - 80;
-  } else {
-    y = node.position.y + 80;
-  }
-}
-      return {
-        id: child.id,
+            node.position.x;
 
-        position: {
-          x,
-          y
-        },
+          let y =
 
-        data: {
-          ...child,
-          expanded: false
-        },
+            node.position.y;
 
-        type: "custom"
-      };
-    });
+          // USER → APPLICATION
 
-    const newEdges = children.map(
-      (child) => ({
-        id: `${node.id}-${child.id}`,
-        source: node.id,
-        target: child.id,
-        animated: false
-      })
-    );
+          if (
+
+            node.data.type ===
+
+            "user"
+
+          ) {
+
+            x =
+
+              node.position.x +
+
+              340;
+
+            y =
+
+              node.position.y +
+
+              (
+
+                index -
+
+                (
+
+                  totalChildren -
+
+                  1
+
+                ) /
+
+                2
+
+              ) *
+
+                220;
+          }
+
+          // APPLICATION → ROLE
+
+          else if (
+
+            node.data.type ===
+
+            "application"
+
+          ) {
+
+            x =
+
+              node.position.x +
+
+              250;
+
+            y =
+
+              node.position.y;
+          }
+
+          // ROLE → PERMISSION
+
+          else if (
+
+            node.data.type ===
+
+            "role"
+
+          ) {
+
+            x =
+
+              node.position.x +
+
+              220;
+
+            y =
+
+              index === 0
+
+                ? node.position.y -
+
+                  80
+
+                : node.position.y +
+
+                  80;
+          }
+
+          return {
+
+            id: child.id,
+
+            position: {
+
+              x,
+
+              y
+
+            },
+
+            data: {
+
+              ...child,
+
+              expanded: false
+
+            },
+
+            type: "custom"
+
+          };
+        }
+
+      );
+
+    const newEdges =
+
+      children.map(
+
+        (child) => ({
+
+          id:
+
+            `${node.id}-${child.id}`,
+
+          source: node.id,
+
+          target: child.id,
+
+          animated: false
+
+        })
+
+      );
 
     setNodes((prev) => {
 
-      const updatedParent = prev.map(
-        (n) =>
+      const updatedParent =
+
+        prev.map((n) =>
+
           n.id === node.id
+
             ? {
+
                 ...n,
+
                 data: {
+
                   ...n.data,
+
                   expanded: true
+
                 }
+
               }
+
             : n
-      );
+
+        );
 
       return [
+
         ...updatedParent,
+
         ...newNodes
+
       ];
     });
 
     setEdges((prev) => [
+
       ...prev,
+
       ...newEdges
+
     ]);
   };
 
-  return (
-    <div className="app">
+ return (
 
-      <Sidebar loadUser={loadUser} />
+<div className="app">
 
-      <div className="main">
+<div className="top-navbar">
 
-        <div className="toolbar">
-          <h2>User Access Hierarchy</h2>
-        </div>
+  <div className="logo-space">
 
-        <WorkflowCanvas
-          nodes={nodes}
-          edges={edges}
-          onNodesChange={onNodesChange}
-          onEdgesChange={onEdgesChange}
-          nodeTypes={nodeTypes}
-          onNodeClick={onNodeClick}
-        />
+    IdentityBridge
+
+  </div>
+
+  <div className="nav-links">
+
+    <div>Dashboard</div>
+
+    <div>Configuration Hub</div>
+
+    <div className="active-nav">
+
+      User Repository
+
+    </div>
+
+    <div>Compliance</div>
+
+    <div>Access Management</div>
+
+  </div>
+
+  <div className="profile-area">
+
+    John Smith ▼
+
+  </div>
+
+</div>
+
+  <div className="content-area">
+
+    <Sidebar
+
+      loadUser={loadUser}
+
+    />
+
+    <div className="main">
+
+      <div className="toolbar">
+
+        <h2>
+
+          Campaign user access history - Campaign for Delhi Site
+
+        </h2>
 
       </div>
 
+      <WorkflowCanvas
+
+        nodes={nodes}
+
+        edges={edges}
+
+        onNodesChange={onNodesChange}
+
+        onEdgesChange={onEdgesChange}
+
+        nodeTypes={nodeTypes}
+
+        onNodeClick={onNodeClick}
+
+        onApprove={onApprove}
+
+        onReject={onReject}
+
+        edgeActions={edgeActions}
+
+        comments={comments}
+
+        saveComment={saveComment}
+
+      />
+
     </div>
-  );
+
+  </div>
+
+</div>
+
+);
+
+
 }
 
 export default App;

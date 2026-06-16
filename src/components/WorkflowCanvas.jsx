@@ -6,40 +6,148 @@ import {
 
 import "@xyflow/react/dist/style.css";
 
+import CustomEdge from "./CustomEdge";
+
 function WorkflowCanvas({
+
   nodes,
+
   edges,
-  onConnect,
+
   onNodesChange,
+
   onEdgesChange,
+
   nodeTypes,
-  onNodeClick
+
+  onNodeClick,
+
+  onApprove,
+
+  onReject,
+
+  edgeActions = {},
+
+  comments,
+
+  saveComment
+
 }) {
+
+  const edgeTypes = {
+
+    custom: CustomEdge
+
+  };
+
+  const updatedNodes = nodes.map(
+
+    (node) => ({
+
+      ...node,
+
+      data: {
+
+        ...node.data,
+
+        comment:
+
+          comments[node.id] ||
+
+          "",
+
+        saveComment
+
+      }
+
+    })
+
+  );
+
+  const updatedEdges = edges.map(
+
+    (edge) => ({
+
+      ...edge,
+
+      type: "custom",
+
+      data: {
+
+        status:
+
+          edgeActions?.[edge.id] ||
+
+          "neutral",
+
+        onApprove,
+
+        onReject
+
+      }
+
+    })
+
+  );
+
   return (
+
     <div
+
       style={{
+
         width: "100%",
-        height: "calc(100vh - 80px)",
+
+        height: "calc(100vh - 60px)",
+
         overflow: "hidden"
+
       }}
+
     >
+
       <ReactFlow
-        nodes={nodes}
-        edges={edges}
+
+        nodes={updatedNodes}
+
+        edges={updatedEdges}
+
+        edgeTypes={edgeTypes}
+
         nodeTypes={nodeTypes}
-        onConnect={onConnect}
+
         onNodesChange={onNodesChange}
+
         onEdgesChange={onEdgesChange}
+
         onNodeClick={onNodeClick}
+
+        
+
         nodeExtent={[
-  [0, 0],
-  [5000, 5000]
-]}
+
+          [0, 0],
+
+          [5000, 5000]
+
+        ]}
+
       >
-        <Background />
+
+        <Background
+
+          gap={20}
+
+          size={1}
+
+        />
+
         <Controls />
+
       </ReactFlow>
+
     </div>
+
   );
 }
 

@@ -1,61 +1,202 @@
-import React from "react";
-import { Handle, Position } from "@xyflow/react";
+import React, {
 
-function CustomNode({ data }) {
+  useState
 
-  const getColor = () => {
+} from "react";
 
-    switch (data.type) {
+import {
 
-      case "user":
-        return "#5B8FF9";
+  Handle,
 
-      case "application":
-        return "#61DDAA";
+  Position
 
-      case "role":
-        return "#F6BD16";
+} from "@xyflow/react";
 
-      case "permission":
-        return "#9270CA";
+function CustomNode({
 
-      default:
-        return "#64748B";
-    }
+  data
+
+}) {
+
+  const [
+
+    showComment,
+
+    setShowComment
+
+  ] = useState(false);
+
+  const [
+
+    text,
+
+    setText
+
+  ] = useState(
+
+    data.comment || ""
+
+  );
+
+  const save = (
+
+    e
+
+  ) => {
+
+    e.stopPropagation();
+
+    data.saveComment(
+
+      data.id,
+
+      text
+
+    );
+
+    setShowComment(false);
   };
 
   return (
+
     <>
+
       <Handle
+
         type="target"
-        position={Position.Top}
-        style={{ opacity: 0 }}
+
+        position={Position.Left}
+
+        style={{
+
+          opacity: 0
+
+        }}
+
       />
 
-      <div
-        style={{
-          background: getColor(),
-          color: "white",
-          padding: "10px 14px",
-          borderRadius: "6px",
-          minWidth: "140px",
-          textAlign: "center",
-          fontWeight: "500",
-          border: "1px solid rgba(0,0,0,0.1)",
-          cursor: "pointer"
-        }}
-      >
-        {data.children?.length > 0
-          ? `${data.expanded ? "▼" : "▶"} ${data.label}`
-          : data.label}
+      <div className="custom-node">
+
+        <div className="node-title">
+
+          {
+
+            data.children?.length > 0
+
+              ? data.expanded
+
+                ? "▼ "
+
+                : "▶ "
+
+              : ""
+
+          }
+
+          {data.label}
+
+        </div>
+
+        {
+
+          data.type === "role" && (
+
+            <button
+
+              className="comment-button"
+
+              onClick={(e) => {
+
+                e.stopPropagation();
+
+                setShowComment(
+
+                  !showComment
+
+                );
+
+              }}
+
+            >
+
+              💬
+
+            </button>
+
+          )
+
+        }
+
+        {
+
+          showComment && (
+
+            <div
+
+              className="comment-box"
+
+              onClick={(e) =>
+
+                e.stopPropagation()
+
+              }
+
+            >
+
+              <textarea
+
+                rows="4"
+
+                value={text}
+
+                onChange={(e) =>
+
+                  setText(
+
+                    e.target.value
+
+                  )
+
+                }
+
+                placeholder="Write comment"
+
+              />
+
+              <button
+
+                onClick={save}
+
+              >
+
+                Save
+
+              </button>
+
+            </div>
+
+          )
+
+        }
+
       </div>
 
       <Handle
+
         type="source"
-        position={Position.Bottom}
-        style={{ opacity: 0 }}
+
+        position={Position.Right}
+
+        style={{
+
+          opacity: 0
+
+        }}
+
       />
+
     </>
+
   );
 }
 
